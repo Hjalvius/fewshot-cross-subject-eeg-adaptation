@@ -11,9 +11,9 @@
 
 ## 核心问题与一屏结论 | TL;DR
 
-**中文**：新被试/新患者仅提供极少标注校准样本（每类 `K = 1..20` 试次或 4 秒窗口）时，复杂生成式增强（扩散、有界残差编辑）、显式分布对齐（`CORAL`、`MK-MMD`、`FiLM`）和动态路由器在严格等预算对照下**普遍失效**。真正决定成败的是**目标信息介入模型的位置**：
-1. **源预训练 + 受控微调**跨 3 类独立队列稳定提升准确率，但暴露出**极少样本全微调过置信导致概率校准恶化**的权衡。
-2. **独立多源专家池 + 校准集折外交叉熵（`OOF CE`）赋权/剪枝**在 `K = 1` 下跨 4 主干稳健超越单模型与随机筛选，同时以患者级置信区间与受损尾部确立了**无条件叠加生理先验引发负迁移**的边界。
+**中文**：新被试/新患者仅提供极少标注校准样本（每类 `K = 1..20` 试次或 4 秒窗口）时，复杂生成式增强（扩散、有界残差编辑）、显式分布对齐（`CORAL`、`MK-MMD`、`FiLM`）和动态路由器在等预算对照下**均未超过简单基线**。真正决定效果差异的是**目标信息介入模型的位置**：
+1. **源预训练 + 受控微调**跨 3 类独立队列提升准确率，同时体现出**极少样本全微调过置信导致概率校准恶化**的权衡。
+2. **独立多源专家池 + 校准集折外交叉熵（`OOF CE`）赋权/剪枝**在 `K = 1` 下跨 4 主干超过单模型与随机筛选；患者级置信区间与受损尾部表明**无条件叠加生理先验会引发负迁移**。
 3. **冻结多源特征 + 经验贝叶斯收缩原型（`K = 1–2`）→ 校准多源线性读出（`K = 10–20`）**在不改骨干的前提下打通 `K = 0..20` 全连续谱，解决纯目标原型的 `K = 1` 高方差塌缩并实现多个 `K` 下 **`9/9` 全员正收益**。
 
 **English**: Under extreme target scarcity (`K = 0..20` labeled trials/windows per class), complex generators (flow diffusion, residual editing), explicit alignment (`CORAL`, `MK-MMD`, `FiLM`), and learned dynamic routers **fail to beat matched-budget baselines**. What actually works is *where* target calibration enters the pipeline:
@@ -25,7 +25,7 @@
 
 ## 三条已验证研究路径总表 | Three Verified Research Paths
 
-| 路径 / Path | 核心机制 / Mechanism | 跨队列验证规模 / Verified Cohorts | 关键量化结果 / Key Quantitative Result |
+| 路径 / Path | 机制 / Mechanism | 验证队列与规模 / Verified Cohorts | 量化结果 / Quantitative Result |
 |---|---|---|---|
 | **路径一**<br>Path 1 | 源预训练 + 受控步数微调<br>*Pretrain + Controlled FT & Calibration Trade-off* | 自采 3 分类 MI（28 人 / 27 人确认集）<br>`BNCI2014001`（9 人 × 3 seeds，81/81 早停）<br>`CHSZ`（13–15 人）/ `NICU`（22–23 人）`FT20` | • 自采 27 人确认集：`48.72% → 53.91%–56.71%`（28 人全集 `K=10` `+8.17 pp`）<br>• `BNCI pooled8 DBConformer`：跨 K **`+4.74 pp`**（`7/9` 获益），但全微调过置信致 `CE: 1.609→1.889, Brier: 0.784→0.793`；仅调分类头获最优校准（**`CE=1.373, Brier=0.717`**）<br>• `CHSZ/NICU` 补足有效 epoch 后 `FT20` 达 **`87.75%–94.47%`** / **`66.54%–76.61%`** |
 | **路径二**<br>Path 2 | 独立多源专家池 + `OOF CE` 选源与前 1/4 剪枝<br>*Multi-Source MoE, OOF-CE Pruning & Prior Boundary* | `CHSZ`（27 人）/ `NICU`（39 人）`K=1` × 2 seeds<br>4 主干：`EEGNet / DBConformer / EEGWaveNet / SlimSeiz`<br>13 维生理先验配对审计 + 实验 A/B | • 避开硬删源重训坍缩（实验 B：**`−11.28 ~ −14.90 pp`**）<br>• `DBConformer_SZ`：`CHSZ` `83.69%→86.49%`（前 1/4 **`87.59%`**，超 32 次随机均值 **`+4.21 pp`**）；`NICU` `69.08%→70.32%`（前 1/4 超随机 **`+2.02 pp`**）<br>• 1:1 生理先验边界：`CHSZ −0.75 pp`（尾部 `−8.14 pp`），`NICU +0.56 pp`（中位数 `0.00`，剔除前 3 后 `−0.41 pp`），CI 均跨零 |
@@ -48,14 +48,14 @@ All 4 figures (300 DPI) are generated reproducibly by [`scripts/generate_showcas
 ### 3. 路径三：Table-S6 `K = 0..20` 经验贝叶斯收缩原型连续谱与机制切换 / Path 3: Shrinkage Prototype Continuum
 ![Path 3 K=0..20 Shrinkage Prototype Continuum](assets/fig3_path3_kgrid_shrinkage_continuum.png)
 
-### 4. 严格等预算证伪全景图 / Matched-Budget Falsification Landscape
+### 4. 等预算对照负例汇总 / Matched-Budget Falsification Landscape
 ![Matched-Budget Falsification Landscape](assets/fig4_falsified_hypotheses_landscape.png)
 
 ---
 
-## 等预算负例证伪摘要 | Key Falsified Hypotheses (Matched-Budget A/B)
+## 等预算对照结果摘要 | Matched-Budget Negative Controls (A/B)
 
-| 编号 / ID | 被检验假设 / Hypothesis Tested | 严格匹配对照 / Matched Control | 实测 ΔBA (pp) | 失败根因归因 / Root-Cause Diagnosis |
+| 编号 / ID | 被检验假设 / Hypothesis Tested | 匹配对照 / Matched Control | 实测 ΔBA (pp) | 失败原因 / Diagnosis |
 |---|---|---|---:|---|
 | `F1` | 16 步 Heun 流扩散（240 组 Stage 2） | 重复真实样本（同 `600+600` 步） | `−1.12` | 四种对比约束下全部负收益（`−0.31 ~ −1.30 pp`） |
 | `F2` | 28 人有界残差编辑器（1,232 行） | 同预算真实样本续训分类头 | `−0.04` | 去源/错源 112/112 预测完全一致；KKT Oracle 证优化达 `99.32%/99.47%` 上界，根因为**目标失配** |
