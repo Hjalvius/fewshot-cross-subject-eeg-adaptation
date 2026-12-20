@@ -1,7 +1,6 @@
 """Generate 4 publication-grade 300 DPI showcase figures from results/*.json/.csv.
 
-All plotted values are read strictly from the sanitized summary files under
-`results/`. No raw EEG files, checkpoints, or private paths are required.
+All plotted values are read from the summary files under `results/`.
 """
 
 from __future__ import annotations

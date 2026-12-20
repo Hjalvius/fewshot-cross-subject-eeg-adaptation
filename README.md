@@ -25,7 +25,7 @@
    - 上游 `Stem.forward` 在非特定数据集分支强制执行 `out[:, :, :-1]`（原意处理 `1001 → 1000`），导致已为 `patch_size` 整数倍的输入（如 `1250`、`2000`、`1024`）少掉 1 个采样点；改为按 `(T // patch_size) * patch_size` 显式裁剪。
    - 癫痫历史分支使用的 `DBConformer_SZ`（`emb=80`、空间均值池化）与 Table-S6 的 `CHSZ` / `NICU`（`emb=60, heads=2`）是不同配置快照，分开统计、不混载权重。
 
-硬件与运行环境：自采 Session 2、`BNCI2014001` 5-seed A–F 和 `DBConformer_SZ` 专家训练在远端 Linux GPU 服务器完成；Table-S6 `BNCI2014001` `K = 0..20` 矩阵在本地 `NVIDIA GeForce RTX 5070 Laptop GPU` 完成（`63,964.5 s`，`3,726` 行，`query_used_in_fit = false`）；13 维生理先验配对实验在远端 Linux 单线程 CPU 完成（禁用 CUDA）。
+硬件与运行环境：自采 Session 2、`BNCI2014001` 5-seed A–F 和 `DBConformer_SZ` 专家训练在远端 Linux GPU 服务器完成；Table-S6 `BNCI2014001` `K = 0..20` 矩阵在本地 `NVIDIA GeForce RTX 5070 Laptop GPU` 完成（`63,964.5 s`，`3,726` 条评测记录）；13 维生理先验配对实验在远端 Linux 单线程 CPU 完成（禁用 CUDA）。
 
 ---
 
@@ -33,7 +33,7 @@
 
 ### 1.1 自采 Session 2 三分类 MI
 
-21 通道，250 Hz，每人 5 runs × 15 trials，匹配 100 次目标更新预算。因 `sub-00` 早期参与冒烟检查，主汇总以 27 人为确认集，同时保留 28 人全集数字（括号外为 27 人确认集，括号内为 28 人全集）：
+21 通道，250 Hz，每人 5 runs × 15 trials，匹配 100 次目标更新预算。因 `sub-00` 早期用于流程调试，主汇总以其余 27 人为确认集，同时保留 28 人全集结果（括号外为 27 人确认集，括号内为 28 人全集）：
 
 | 方法 | K=1 | K=3 | K=5 | K=10 |
 |---|---:|---:|---:|---:|
@@ -89,7 +89,7 @@
 2. 收缩 Softmax 赋权（`ce_weighted`，默认 $\lambda = 0.5, T = 1.0$）：
    $$w_e^{\text{CE}} = (1 - \lambda) \frac{\exp(-\ell_e / T)}{\sum_{j=1}^E \exp(-\ell_j / T)} + \frac{\lambda}{E}$$
 3. 前 `1/4` 剪枝（`ce_top_quarter`）：按 $\ell_e$ 稳定升序保留前 $m = \max(1, \lceil E/4 \rceil)$ 名专家等权融合（`E = 8` 时 `ceil` 和 `round` 都取 2；`CHSZ` 26 源时 `ceil` 取 7）。
-4. 13 维无量纲生理特征先验融合（`physiology_ce`，固定 1:1 审计配置）：对每个 4 秒窗提取 5 个频带相对谱功率、归一化谱熵、频谱峰占比、RMS 归一化线长、Hjorth mobility / complexity、Hilbert 包络变异系数（以上取通道中位数），再加通道 RMS 变异系数和通道对绝对相关均值；按源—目标两类标准化中心距离构造 $\pi_e = \mathrm{softmax}(-d_e / \tau_{\text{med}})$：
+4. 13 维无量纲生理特征先验融合（`physiology_ce`，固定 1:1 权重）：对每个 4 秒窗提取 5 个频带相对谱功率、归一化谱熵、频谱峰占比、RMS 归一化线长、Hjorth mobility / complexity、Hilbert 包络变异系数（以上取通道中位数），再加通道 RMS 变异系数和通道对绝对相关均值；按源—目标两类标准化中心距离构造 $\pi_e = \mathrm{softmax}(-d_e / \tau_{\text{med}})$：
    $$w_e^{\text{phys+CE}} = 0.5 \cdot \frac{1}{E} + 0.5 \cdot \mathrm{softmax}(\alpha \log \pi_e - \beta \ell_e), \quad \alpha = \beta = 1$$
 
 ### 2.2 跨 4 主干 `K = 1` 复现
@@ -125,7 +125,7 @@
 
 - `CHSZ`（27 人）：`physiology_ce − ce_weighted = -0.75 pp`（95% CI `[-1.70, +0.10]`，胜/平/负 `7/11/9`），略低于置换先验均值（`-0.84 pp`，CI `[-1.82, -0.002]`）；受损最多的 3 人是 `C17`（`-8.14 pp`）、`C24`（`-5.13 pp`）、`C19`（`-4.72 pp`）。
 - `NICU`（39 人）：`physiology_ce − ce_weighted = +0.56 pp`（95% CI `[-0.54, +1.91]`，胜/平/负 `19/1/19`，中位数 `0.00 pp`）；收益主要集中在 `N40`（`+18.43 pp`）、`N73`（`+11.91 pp`）、`N62`（`+6.42 pp`），剔除这 3 人后其余 36 人均值为 `-0.41 pp`。
-- `C17`、`C24`、`C19` 在 support 拟合损失上反而更好，但 query 掉点，说明先验失配不能靠 support 拟合损失自检。仓库 `src/fewshot_eeg/moe_pruning.py` 预留了保守回退接口 `p_final = (1 - g) * p_CE + g * p_physCE`（证据不足时 `g = 0`），尚待独立验证，不计为已验证结论。
+- `C17`、`C24`、`C19` 在 support 拟合损失上反而更好，但 query 掉点，说明先验失配不能靠 support 拟合损失自检。`src/fewshot_eeg/moe_pruning.py` 中提供了凸组合回退接口 `p_final = (1 - g) * p_CE + g * p_physCE`（默认 `g = 0`），留待后续实验验证。
 
 ![路径二：K=1 OOF-CE 剪枝与生理先验尾部对比](assets/fig2_path2_oof_ce_pruning_and_prior.png)
 
@@ -208,22 +208,22 @@ $$\mathbf{p}_c(K) = \mathrm{L2Norm}\!\left(\frac{K_c}{K_c + \kappa}\hat{\mathbf{
 ```text
 fewshot-cross-subject-eeg-adaptation/
 ├── configs/table_s6_loso.json           # IEEE JBHI Table-S6 DBConformer 配置表
-├── results/                             # 脱敏实验汇总 JSON/CSV
+├── results/                             # 实验汇总 JSON/CSV
 ├── assets/                              # 4 张 300 DPI 对比图
 ├── scripts/generate_showcase_figures.py # 从 results/ 重绘全部图
 ├── src/fewshot_eeg/
 │   ├── s6_config.py                     # Table-S6 配置注册表、显式 patch 裁剪与注意力头替换
 │   ├── prototypes.py                    # L2 余弦原型、经验贝叶斯收缩原型与精确 LOO OOF
 │   ├── moe_pruning.py                   # OOF CE 赋权、前 1/4 剪枝、逐试次熵加权与回退门控
-│   └── metrics.py                       # BA / Macro-F1 / CE / Brier、Bootstrap CI 与尾部审计
+│   └── metrics.py                       # BA / Macro-F1 / CE / Brier、Bootstrap CI 与个体尾部统计
 └── tests/
     ├── test_prototypes_and_moe.py       # 收缩边界、LOO 自排除与剪枝单测
     ├── test_leakage_and_tampering.py    # 查询集篡改不变性与专家排列等变性单测
     ├── test_s6_config_and_metrics.py    # Table-S6 配置、适配器裁剪与指标单测
-    └── test_redaction_and_hygiene.py    # 脱敏正则、路径与大文件检查
+    └── test_redaction_and_hygiene.py    # 仓库敏感信息与大文件检查
 ```
 
-运行测试、代码检查和重新绘图（不依赖任何私有数据）：
+本地运行测试、代码检查和重新绘图：
 
 ```bash
 pip install -e ".[dev]"
@@ -232,4 +232,4 @@ ruff check .
 python scripts/generate_showcase_figures.py
 ```
 
-本仓库不包含任何原始 EEG 数据、受试者身份信息、模型权重、主机地址、凭据或本机路径，以 [MIT License](LICENSE) 开源。
+本仓库仅包含代码与汇总统计结果，不含原始 EEG 数据及模型权重，采用 [MIT License](LICENSE) 开源。
