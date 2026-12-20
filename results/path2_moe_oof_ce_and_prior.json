@@ -1,0 +1,634 @@
+{
+  "description": "Path 2: Independent multi-source expert pool, support OOF-CE weighting/top-1/4 pruning & 13-dim unsupervised physiology prior boundary",
+  "stage1_4backbone_k1_seeds01": [
+    {
+      "dataset": "CHSZ",
+      "n_patients": 27,
+      "backbone": "EEGNet",
+      "pooled_source_bac": 71.37,
+      "best_single_bac": 73.62,
+      "best_single_name": "pretrain_joint_continue",
+      "expert_uniform_bac": 79.54,
+      "best_expert_name": "pretrained_ce_weighted",
+      "best_expert_bac": 81.65,
+      "auc": 88.5,
+      "f1": 55.97,
+      "spec": 92.38,
+      "sens": 70.92,
+      "kappa": 0.508
+    },
+    {
+      "dataset": "CHSZ",
+      "n_patients": 27,
+      "backbone": "DBConformer",
+      "pooled_source_bac": 79.32,
+      "best_single_bac": 82.78,
+      "best_single_name": "pretrain_target_ft",
+      "expert_uniform_bac": 84.87,
+      "best_expert_name": "pretrained_ce_weighted",
+      "best_expert_bac": 86.9,
+      "auc": 92.61,
+      "f1": 61.85,
+      "spec": 91.88,
+      "sens": 81.92,
+      "kappa": 0.58
+    },
+    {
+      "dataset": "CHSZ",
+      "n_patients": 27,
+      "backbone": "EEGWaveNet",
+      "pooled_source_bac": 75.62,
+      "best_single_bac": 83.54,
+      "best_single_name": "pretrain_target_ft",
+      "expert_uniform_bac": 83.78,
+      "best_expert_name": "pretrained_ce_weighted",
+      "best_expert_bac": 85.46,
+      "auc": 94.42,
+      "f1": 60.54,
+      "spec": 93.53,
+      "sens": 77.4,
+      "kappa": 0.558
+    },
+    {
+      "dataset": "CHSZ",
+      "n_patients": 27,
+      "backbone": "SlimSeiz",
+      "pooled_source_bac": 75.45,
+      "best_single_bac": 76.69,
+      "best_single_name": "pretrain_joint_continue",
+      "expert_uniform_bac": 82.35,
+      "best_expert_name": "pretrained_learned_weighted",
+      "best_expert_bac": 83.7,
+      "auc": 93.21,
+      "f1": 58.27,
+      "spec": 91.93,
+      "sens": 75.46,
+      "kappa": 0.529
+    },
+    {
+      "dataset": "NICU",
+      "n_patients": 39,
+      "backbone": "EEGNet",
+      "pooled_source_bac": 59.79,
+      "best_single_bac": 62.16,
+      "best_single_name": "pretrain_joint_continue",
+      "expert_uniform_bac": 66.43,
+      "best_expert_name": "pretrained_ce_weighted",
+      "best_expert_bac": 67.25,
+      "auc": 75.93,
+      "f1": 41.28,
+      "spec": 79.41,
+      "sens": 55.1,
+      "kappa": 0.259
+    },
+    {
+      "dataset": "NICU",
+      "n_patients": 39,
+      "backbone": "DBConformer",
+      "pooled_source_bac": 60.53,
+      "best_single_bac": 68.58,
+      "best_single_name": "pretrain_joint_continue",
+      "expert_uniform_bac": 70.42,
+      "best_expert_name": "pretrained_learned_weighted",
+      "best_expert_bac": 70.83,
+      "auc": 79.92,
+      "f1": 47.25,
+      "spec": 76.75,
+      "sens": 64.9,
+      "kappa": 0.313
+    },
+    {
+      "dataset": "NICU",
+      "n_patients": 39,
+      "backbone": "EEGWaveNet",
+      "pooled_source_bac": 62.12,
+      "best_single_bac": 67.43,
+      "best_single_name": "pretrain_target_ft",
+      "expert_uniform_bac": 67.87,
+      "best_expert_name": "pretrained_learned_weighted",
+      "best_expert_bac": 69.1,
+      "auc": 79.66,
+      "f1": 42.29,
+      "spec": 87.43,
+      "sens": 50.77,
+      "kappa": 0.299
+    },
+    {
+      "dataset": "NICU",
+      "n_patients": 39,
+      "backbone": "SlimSeiz",
+      "pooled_source_bac": 65.14,
+      "best_single_bac": 67.75,
+      "best_single_name": "pretrain_target_ft",
+      "expert_uniform_bac": 67.98,
+      "best_expert_name": "pretrained_ce_weighted",
+      "best_expert_bac": 70.76,
+      "auc": 83.45,
+      "f1": 46.66,
+      "spec": 92.64,
+      "sens": 48.89,
+      "kappa": 0.366
+    }
+  ],
+  "dbconformer_sz_selection_full_k1_seeds01": {
+    "CHSZ": {
+      "fixed_ce": {
+        "BCA": 86.492,
+        "AUC": 92.862,
+        "F1": 62.811,
+        "sensitivity": 80.95,
+        "specificity": 92.035,
+        "Kappa": 58.449,
+        "n_patients": 27
+      },
+      "hard_vote": {
+        "BCA": 83.556,
+        "AUC": 92.239,
+        "F1": 62.286,
+        "sensitivity": 73.286,
+        "specificity": 93.826,
+        "Kappa": 57.208,
+        "n_patients": 27
+      },
+      "random_0.25": {
+        "BCA": 83.498,
+        "AUC": 92.276,
+        "F1": 59.994,
+        "sensitivity": 74.259,
+        "specificity": 92.737,
+        "Kappa": 54.709,
+        "n_patients": 27
+      },
+      "random_0.5": {
+        "BCA": 83.819,
+        "AUC": 92.182,
+        "F1": 61.582,
+        "sensitivity": 74.247,
+        "specificity": 93.392,
+        "Kappa": 56.621,
+        "n_patients": 27
+      },
+      "top_0.25": {
+        "BCA": 87.585,
+        "AUC": 93.916,
+        "F1": 60.132,
+        "sensitivity": 84.326,
+        "specificity": 90.844,
+        "Kappa": 55.593,
+        "n_patients": 27
+      },
+      "top_0.5": {
+        "BCA": 85.981,
+        "AUC": 94.453,
+        "F1": 61.344,
+        "sensitivity": 78.828,
+        "specificity": 93.135,
+        "Kappa": 56.853,
+        "n_patients": 27
+      },
+      "uniform": {
+        "BCA": 83.686,
+        "AUC": 92.381,
+        "F1": 62.363,
+        "sensitivity": 73.958,
+        "specificity": 93.414,
+        "Kappa": 57.365,
+        "n_patients": 27
+      }
+    },
+    "NICU": {
+      "fixed_ce": {
+        "BCA": 70.318,
+        "AUC": 79.591,
+        "F1": 45.996,
+        "sensitivity": 62.156,
+        "specificity": 78.48,
+        "Kappa": 30.417,
+        "n_patients": 39
+      },
+      "hard_vote": {
+        "BCA": 68.912,
+        "AUC": 78.705,
+        "F1": 43.988,
+        "sensitivity": 55.555,
+        "specificity": 82.269,
+        "Kappa": 29.507,
+        "n_patients": 39
+      },
+      "random_0.25": {
+        "BCA": 68.27,
+        "AUC": 77.641,
+        "F1": 42.884,
+        "sensitivity": 58.216,
+        "specificity": 78.323,
+        "Kappa": 27.106,
+        "n_patients": 39
+      },
+      "random_0.5": {
+        "BCA": 68.741,
+        "AUC": 78.492,
+        "F1": 43.795,
+        "sensitivity": 57.497,
+        "specificity": 79.986,
+        "Kappa": 28.496,
+        "n_patients": 39
+      },
+      "top_0.25": {
+        "BCA": 70.149,
+        "AUC": 79.087,
+        "F1": 46.087,
+        "sensitivity": 66.845,
+        "specificity": 73.453,
+        "Kappa": 29.417,
+        "n_patients": 39
+      },
+      "top_0.5": {
+        "BCA": 70.216,
+        "AUC": 79.186,
+        "F1": 46.144,
+        "sensitivity": 63.459,
+        "specificity": 76.974,
+        "Kappa": 30.108,
+        "n_patients": 39
+      },
+      "uniform": {
+        "BCA": 69.081,
+        "AUC": 78.939,
+        "F1": 44.299,
+        "sensitivity": 57.527,
+        "specificity": 80.636,
+        "Kappa": 29.219,
+        "n_patients": 39
+      }
+    }
+  },
+  "physiology_prior_round1_k1_seeds01": {
+    "CHSZ": {
+      "n_patients": 27,
+      "means": {
+        "uniform": {
+          "BCA": 83.686,
+          "AUC": 92.381,
+          "F1": 62.363,
+          "sensitivity": 73.958,
+          "specificity": 93.414,
+          "Kappa": 57.365,
+          "AUPRC": 70.74
+        },
+        "ce_weighted": {
+          "BCA": 86.492,
+          "AUC": 92.862,
+          "F1": 62.811,
+          "sensitivity": 80.95,
+          "specificity": 92.035,
+          "Kappa": 58.449,
+          "AUPRC": 70.83
+        },
+        "ce_top_quarter": {
+          "BCA": 87.585,
+          "AUC": 93.919,
+          "F1": 60.132,
+          "sensitivity": 84.326,
+          "specificity": 90.844,
+          "Kappa": 55.593,
+          "AUPRC": 69.797
+        },
+        "physiology_only": {
+          "BCA": 83.672,
+          "AUC": 92.682,
+          "F1": 62.213,
+          "sensitivity": 73.61,
+          "specificity": 93.735,
+          "Kappa": 57.405,
+          "AUPRC": 70.924
+        },
+        "physiology_top_quarter": {
+          "BCA": 85.524,
+          "AUC": 93.512,
+          "F1": 61.345,
+          "sensitivity": 79.303,
+          "specificity": 91.745,
+          "Kappa": 56.196,
+          "AUPRC": 71.488
+        },
+        "physiology_ce": {
+          "BCA": 85.738,
+          "AUC": 92.856,
+          "F1": 61.917,
+          "sensitivity": 80.119,
+          "specificity": 91.357,
+          "Kappa": 57.338,
+          "AUPRC": 70.799
+        },
+        "shuffled_physiology_ce_mean": {
+          "BCA": 86.575,
+          "AUC": 92.871,
+          "F1": 61.961,
+          "sensitivity": 81.211,
+          "specificity": 91.938,
+          "Kappa": 57.587,
+          "AUPRC": 70.695
+        },
+        "random_top_quarter_mean": {
+          "BCA": 83.379,
+          "AUC": 91.99,
+          "F1": 59.835,
+          "sensitivity": 74.383,
+          "specificity": 92.374,
+          "Kappa": 54.503,
+          "AUPRC": 69.531
+        }
+      },
+      "pairs": [
+        {
+          "a": "physiology_ce",
+          "b": "ce_weighted",
+          "delta": -0.755,
+          "ci": [
+            -1.704,
+            0.095
+          ],
+          "wins": 7,
+          "ties": 11,
+          "losses": 9,
+          "median": 0.0
+        },
+        {
+          "a": "physiology_ce",
+          "b": "shuffled_physiology_ce_mean",
+          "delta": -0.837,
+          "ci": [
+            -1.815,
+            -0.002
+          ],
+          "wins": 11,
+          "ties": 5,
+          "losses": 11,
+          "median": 0.0
+        },
+        {
+          "a": "physiology_top_quarter",
+          "b": "random_top_quarter_mean",
+          "delta": 2.145,
+          "ci": [
+            0.081,
+            4.461
+          ],
+          "wins": 22,
+          "ties": 0,
+          "losses": 5,
+          "median": 1.595
+        }
+      ],
+      "worst3_patients_pp": [
+        {
+          "patient_id": "C17",
+          "delta_bca_pp": -8.14
+        },
+        {
+          "patient_id": "C24",
+          "delta_bca_pp": -5.13
+        },
+        {
+          "patient_id": "C19",
+          "delta_bca_pp": -4.72
+        }
+      ],
+      "top3_patients_pp": [
+        {
+          "patient_id": "C27",
+          "delta_bca_pp": 4.26
+        },
+        {
+          "patient_id": "C05",
+          "delta_bca_pp": 1.39
+        },
+        {
+          "patient_id": "C22",
+          "delta_bca_pp": 0.96
+        }
+      ]
+    },
+    "NICU": {
+      "n_patients": 39,
+      "means": {
+        "uniform": {
+          "BCA": 69.081,
+          "AUC": 78.939,
+          "F1": 44.299,
+          "sensitivity": 57.527,
+          "specificity": 80.636,
+          "Kappa": 29.219,
+          "AUPRC": 57.179
+        },
+        "ce_weighted": {
+          "BCA": 70.318,
+          "AUC": 79.591,
+          "F1": 45.996,
+          "sensitivity": 62.156,
+          "specificity": 78.48,
+          "Kappa": 30.417,
+          "AUPRC": 58.058
+        },
+        "ce_top_quarter": {
+          "BCA": 70.149,
+          "AUC": 79.087,
+          "F1": 46.087,
+          "sensitivity": 66.845,
+          "specificity": 73.453,
+          "Kappa": 29.417,
+          "AUPRC": 56.885
+        },
+        "physiology_only": {
+          "BCA": 69.184,
+          "AUC": 79.623,
+          "F1": 44.556,
+          "sensitivity": 55.612,
+          "specificity": 82.757,
+          "Kappa": 30.186,
+          "AUPRC": 57.909
+        },
+        "physiology_top_quarter": {
+          "BCA": 68.599,
+          "AUC": 78.039,
+          "F1": 42.951,
+          "sensitivity": 53.123,
+          "specificity": 84.076,
+          "Kappa": 29.215,
+          "AUPRC": 56.582
+        },
+        "physiology_ce": {
+          "BCA": 70.879,
+          "AUC": 80.186,
+          "F1": 46.688,
+          "sensitivity": 60.843,
+          "specificity": 80.914,
+          "Kappa": 31.716,
+          "AUPRC": 58.602
+        },
+        "shuffled_physiology_ce_mean": {
+          "BCA": 70.122,
+          "AUC": 79.398,
+          "F1": 45.643,
+          "sensitivity": 61.75,
+          "specificity": 78.495,
+          "Kappa": 30.161,
+          "AUPRC": 57.775
+        },
+        "random_top_quarter_mean": {
+          "BCA": 68.127,
+          "AUC": 77.635,
+          "F1": 42.75,
+          "sensitivity": 57.694,
+          "specificity": 78.56,
+          "Kappa": 27.045,
+          "AUPRC": 54.933
+        }
+      },
+      "pairs": [
+        {
+          "a": "physiology_ce",
+          "b": "ce_weighted",
+          "delta": 0.56,
+          "ci": [
+            -0.536,
+            1.912
+          ],
+          "wins": 19,
+          "ties": 1,
+          "losses": 19,
+          "median": 0.0
+        },
+        {
+          "a": "physiology_ce",
+          "b": "shuffled_physiology_ce_mean",
+          "delta": 0.756,
+          "ci": [
+            -0.271,
+            2.032
+          ],
+          "wins": 19,
+          "ties": 0,
+          "losses": 20,
+          "median": -0.013
+        },
+        {
+          "a": "physiology_top_quarter",
+          "b": "random_top_quarter_mean",
+          "delta": 0.472,
+          "ci": [
+            -0.715,
+            1.772
+          ],
+          "wins": 20,
+          "ties": 0,
+          "losses": 19,
+          "median": 0.006
+        }
+      ],
+      "worst3_patients_pp": [
+        {
+          "patient_id": "N52",
+          "delta_bca_pp": -3.56
+        },
+        {
+          "patient_id": "N77",
+          "delta_bca_pp": -3.1
+        },
+        {
+          "patient_id": "N25",
+          "delta_bca_pp": -2.81
+        }
+      ],
+      "top3_patients_pp": [
+        {
+          "patient_id": "N40",
+          "delta_bca_pp": 18.43
+        },
+        {
+          "patient_id": "N73",
+          "delta_bca_pp": 11.91
+        },
+        {
+          "patient_id": "N62",
+          "delta_bca_pp": 6.42
+        }
+      ],
+      "excluding_top3_mean_delta_pp": -0.414,
+      "excluding_top3_n": 36
+    }
+  },
+  "exp_a_source_compatibility_audit": {
+    "cohort": "Session 2 confirm (27 subjects, frozen latent space)",
+    "k_grid": [
+      1,
+      3,
+      5,
+      10
+    ],
+    "mean_spearman_prototype_dist": [
+      0.189,
+      0.229,
+      0.231,
+      0.267
+    ],
+    "median_spearman_prototype_dist": [
+      0.162,
+      0.271,
+      0.298,
+      0.31
+    ],
+    "top5_donor_utility_gain_pp": [
+      2.41,
+      2.74,
+      2.94,
+      3.35
+    ],
+    "improved_subjects_out_of_27": [
+      17,
+      19,
+      20,
+      21
+    ],
+    "key_warning": "Support fitting loss is consistently negatively correlated with held-out donor utility."
+  },
+  "exp_b_hard_prune_top5_retrain": {
+    "cohort": "Session 2 confirm (27 subjects, 672 completed jobs)",
+    "k_grid": [
+      1,
+      3,
+      5,
+      10
+    ],
+    "all_source_ba_pct": [
+      53.83,
+      55.14,
+      54.98,
+      56.3
+    ],
+    "top5_retrain_ba_pct": [
+      41.48,
+      40.25,
+      43.7,
+      41.56
+    ],
+    "random5_retrain_ba_pct": [
+      40.74,
+      39.34,
+      38.82,
+      39.23
+    ],
+    "oracle5_upper_bound_ba_pct": [
+      42.06,
+      39.34,
+      40.66,
+      39.18
+    ],
+    "delta_top5_minus_all_source_pp": [
+      -12.35,
+      -14.89,
+      -11.28,
+      -14.74
+    ]
+  }
+}

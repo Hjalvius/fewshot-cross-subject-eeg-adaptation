@@ -1,0 +1,483 @@
+{
+  "description": "Path 1: Source pretraining + controlled-step few-shot fine-tuning & accuracy-calibration trade-off",
+  "session2_phase1_loso": {
+    "cohort": "Self-collected Session 2 (3-class MI, 21 channels, 250 Hz)",
+    "confirm_n_subjects": 27,
+    "full_n_subjects": 28,
+    "matched_target_update_steps": 100,
+    "seed": 20261006,
+    "k_grid": [
+      1,
+      3,
+      5,
+      10
+    ],
+    "ba_confirm27_pct": {
+      "source_only": [
+        48.72,
+        48.72,
+        48.72,
+        48.72
+      ],
+      "target_only": [
+        37.2,
+        41.23,
+        41.07,
+        42.8
+      ],
+      "full_ft": [
+        53.91,
+        55.31,
+        54.57,
+        56.71
+      ]
+    },
+    "ba_full28_pct": {
+      "source_only": [
+        49.29,
+        49.29,
+        49.29,
+        49.29
+      ],
+      "target_only": [
+        37.62,
+        41.83,
+        41.59,
+        43.73
+      ],
+      "full_ft": [
+        54.68,
+        55.63,
+        54.84,
+        57.46
+      ]
+    },
+    "k10_full28_delta_pp": 8.17,
+    "k10_full28_wtl": [
+      23,
+      2,
+      3
+    ],
+    "k10_negative_transfer_subjects": [
+      "sub-04",
+      "sub-09",
+      "sub-14"
+    ]
+  },
+  "bnci2014001_pooled8_dbconformer_moe_audit": {
+    "cohort": "BNCI2014001 (4-class MI, 22 channels, 250 Hz)",
+    "n_subjects": 9,
+    "n_seeds": 3,
+    "k_grid": [
+      1,
+      3,
+      5,
+      10
+    ],
+    "n_pretrains_early_stopped": 81,
+    "n_records_verified": 4752,
+    "ba_by_k_pct": {
+      "distance": [
+        42.091,
+        42.0718,
+        42.1103,
+        42.3225
+      ],
+      "linear": [
+        41.1844,
+        41.7245,
+        41.8981,
+        41.7438
+      ],
+      "mlp": [
+        41.686,
+        41.5123,
+        41.6474,
+        41.686
+      ],
+      "permuted_mlp": [
+        42.1489,
+        42.0332,
+        41.6281,
+        41.3194
+      ],
+      "pooled6_full_ft": [
+        43.0748,
+        44.2515,
+        46.2384,
+        49.3056
+      ],
+      "pooled6_source": [
+        41.2037,
+        41.2037,
+        41.2037,
+        41.2037
+      ],
+      "pooled8_full_ft": [
+        43.8657,
+        46.3542,
+        46.6628,
+        49.2863
+      ],
+      "pooled8_head_ft": [
+        43.2099,
+        43.8465,
+        44.6373,
+        45.409
+      ],
+      "pooled8_mixed_replay": [
+        42.9012,
+        43.0941,
+        43.4414,
+        43.4799
+      ],
+      "pooled8_ren_head": [
+        42.7469,
+        42.8241,
+        43.0363,
+        44.1358
+      ],
+      "pooled8_source": [
+        41.8017,
+        41.8017,
+        41.8017,
+        41.8017
+      ],
+      "pooled8_uniform_replay": [
+        41.7631,
+        41.9367,
+        41.8596,
+        41.821
+      ],
+      "support_ce": [
+        42.2261,
+        42.3804,
+        42.284,
+        42.6312
+      ],
+      "uniform": [
+        42.3032,
+        42.3032,
+        42.3032,
+        42.3032
+      ]
+    },
+    "probability_scores_cross_k": {
+      "distance": {
+        "ce": 1.458609,
+        "brier": 0.748074
+      },
+      "linear": {
+        "ce": 1.490505,
+        "brier": 0.751035
+      },
+      "mlp": {
+        "ce": 1.493364,
+        "brier": 0.751944
+      },
+      "permuted_mlp": {
+        "ce": 1.504746,
+        "brier": 0.772212
+      },
+      "pooled6_full_ft": {
+        "ce": 1.971872,
+        "brier": 0.80138
+      },
+      "pooled6_source": {
+        "ce": 1.596728,
+        "brier": 0.780263
+      },
+      "pooled8_full_ft": {
+        "ce": 1.889348,
+        "brier": 0.792601
+      },
+      "pooled8_head_ft": {
+        "ce": 1.373027,
+        "brier": 0.717211
+      },
+      "pooled8_mixed_replay": {
+        "ce": 1.380167,
+        "brier": 0.727245
+      },
+      "pooled8_ren_head": {
+        "ce": 1.413237,
+        "brier": 0.726086
+      },
+      "pooled8_source": {
+        "ce": 1.608937,
+        "brier": 0.78391
+      },
+      "pooled8_uniform_replay": {
+        "ce": 1.624186,
+        "brier": 0.787056
+      },
+      "support_ce": {
+        "ce": 1.412091,
+        "brier": 0.743699
+      },
+      "uniform": {
+        "ce": 1.456655,
+        "brier": 0.750639
+      }
+    },
+    "comparisons": {
+      "mlp - uniform": {
+        "delta_pp": -0.6703,
+        "ci95_pp": [
+          -1.5819,
+          0.2074
+        ],
+        "positive_subjects": 4
+      },
+      "linear - uniform": {
+        "delta_pp": -0.6655,
+        "ci95_pp": [
+          -2.011,
+          0.5353
+        ],
+        "positive_subjects": 3
+      },
+      "mlp - distance": {
+        "delta_pp": -0.516,
+        "ci95_pp": [
+          -1.2153,
+          0.2267
+        ],
+        "positive_subjects": 3
+      },
+      "mlp - support_ce": {
+        "delta_pp": -0.7475,
+        "ci95_pp": [
+          -1.659,
+          0.1495
+        ],
+        "positive_subjects": 4
+      },
+      "mlp - permuted_mlp": {
+        "delta_pp": -0.1495,
+        "ci95_pp": [
+          -1.6204,
+          1.7072
+        ],
+        "positive_subjects": 2
+      },
+      "uniform - pooled6_source": {
+        "delta_pp": 1.0995,
+        "ci95_pp": [
+          -1.5818,
+          3.588
+        ],
+        "positive_subjects": 6
+      },
+      "uniform - pooled8_source": {
+        "delta_pp": 0.5015,
+        "ci95_pp": [
+          -1.2539,
+          2.2762
+        ],
+        "positive_subjects": 5
+      },
+      "pooled8_full_ft - pooled8_source": {
+        "delta_pp": 4.7405,
+        "ci95_pp": [
+          1.5143,
+          8.1694
+        ],
+        "positive_subjects": 7
+      },
+      "pooled8_ren_head - pooled8_uniform_replay": {
+        "delta_pp": 1.3407,
+        "ci95_pp": [
+          0.1302,
+          2.9948
+        ],
+        "positive_subjects": 6
+      },
+      "pooled8_ren_head - pooled8_mixed_replay": {
+        "delta_pp": -0.0434,
+        "ci95_pp": [
+          -0.9259,
+          0.6414
+        ],
+        "positive_subjects": 6
+      },
+      "pooled8_ren_head - pooled8_head_ft": {
+        "delta_pp": -1.0899,
+        "ci95_pp": [
+          -1.7506,
+          -0.4533
+        ],
+        "positive_subjects": 1
+      },
+      "mlp - pooled8_full_ft": {
+        "delta_pp": -4.9093,
+        "ci95_pp": [
+          -8.3383,
+          -1.466
+        ],
+        "positive_subjects": 2
+      }
+    },
+    "seed_ba_pct": {
+      "20261014": {
+        "uniform": 41.6088,
+        "mlp": 41.1892,
+        "pooled8_full_ft": 47.2512,
+        "pooled8_ren_head": 43.3883
+      },
+      "20261015": {
+        "uniform": 42.9398,
+        "mlp": 42.9398,
+        "pooled8_full_ft": 46.5712,
+        "pooled8_ren_head": 43.316
+      },
+      "20261016": {
+        "uniform": 42.3611,
+        "mlp": 40.7697,
+        "pooled8_full_ft": 45.8044,
+        "pooled8_ren_head": 42.853
+      }
+    }
+  },
+  "epilepsy_dbconformer_sz_budget_trajectory_ft20": {
+    "note": "Stage subset (CHSZ 13-15/27, NICU 22-23/39), seeds 0/1, metric BCA (%). Fixed600 in NICU equals ~0.40-0.43 effective epochs.",
+    "data": {
+      "CHSZ": {
+        "1": {
+          "epoch1": {
+            "source_query": 78.69,
+            "n_patients": 15,
+            "target_ft20": 82.03
+          },
+          "epoch10": {
+            "source_query": 80.66,
+            "n_patients": 15,
+            "target_ft20": 87.75
+          },
+          "epoch3": {
+            "source_query": 81.59,
+            "n_patients": 15,
+            "target_ft20": 84.27
+          },
+          "fixed600": {
+            "source_query": 79.17,
+            "n_patients": 15,
+            "target_ft20": 83.77
+          }
+        },
+        "5": {
+          "epoch1": {
+            "source_query": 78.19,
+            "n_patients": 14,
+            "target_ft20": 89.63
+          },
+          "epoch10": {
+            "source_query": 79.28,
+            "n_patients": 14,
+            "target_ft20": 90.25
+          },
+          "epoch3": {
+            "source_query": 80.53,
+            "n_patients": 14,
+            "target_ft20": 90.1
+          },
+          "fixed600": {
+            "source_query": 78.19,
+            "n_patients": 14,
+            "target_ft20": 88.85
+          }
+        },
+        "10": {
+          "epoch1": {
+            "source_query": 80.63,
+            "n_patients": 13,
+            "target_ft20": 93.48
+          },
+          "epoch10": {
+            "source_query": 81.64,
+            "n_patients": 13,
+            "target_ft20": 94.25
+          },
+          "epoch3": {
+            "source_query": 82.91,
+            "n_patients": 13,
+            "target_ft20": 94.47
+          },
+          "fixed600": {
+            "source_query": 80.57,
+            "n_patients": 13,
+            "target_ft20": 94.28
+          }
+        }
+      },
+      "NICU": {
+        "1": {
+          "epoch1": {
+            "source_query": 59.27,
+            "n_patients": 23,
+            "target_ft20": 63.11
+          },
+          "epoch10": {
+            "source_query": 63.44,
+            "n_patients": 23,
+            "target_ft20": 66.54
+          },
+          "epoch3": {
+            "source_query": 62.31,
+            "n_patients": 23,
+            "target_ft20": 66.46
+          },
+          "fixed600": {
+            "source_query": 58.02,
+            "n_patients": 23,
+            "target_ft20": 63.4
+          }
+        },
+        "5": {
+          "epoch1": {
+            "source_query": 59.27,
+            "n_patients": 23,
+            "target_ft20": 72.94
+          },
+          "epoch10": {
+            "source_query": 63.44,
+            "n_patients": 23,
+            "target_ft20": 74.65
+          },
+          "epoch3": {
+            "source_query": 62.31,
+            "n_patients": 23,
+            "target_ft20": 73.62
+          },
+          "fixed600": {
+            "source_query": 58.02,
+            "n_patients": 23,
+            "target_ft20": 70.85
+          }
+        },
+        "10": {
+          "epoch1": {
+            "source_query": 58.43,
+            "n_patients": 22,
+            "target_ft20": 75.35
+          },
+          "epoch10": {
+            "source_query": 62.86,
+            "n_patients": 22,
+            "target_ft20": 76.61
+          },
+          "epoch3": {
+            "source_query": 61.02,
+            "n_patients": 22,
+            "target_ft20": 76.57
+          },
+          "fixed600": {
+            "source_query": 56.79,
+            "n_patients": 22,
+            "target_ft20": 75.73
+          }
+        }
+      }
+    }
+  }
+}

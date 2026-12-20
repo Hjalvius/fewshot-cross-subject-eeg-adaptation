@@ -1,0 +1,29 @@
+{
+  "source": "Supplementary Materials for DBConformer: Dual-Branch Convolutional Transformer for EEG Decoding (IEEE JBHI, Table S6, p. 4)",
+  "upstream_deviations_fixed": [
+    "Upstream TransformerEncoder hardcodes num_heads=10 instead of Table-S6 num_heads=2; patched at instantiation via block replacement.",
+    "Upstream Stem.forward silently truncates one sample (out[:, :, :-1]) when data_name != 'MI1-7'; disabled and replaced with deterministic floor-to-patch-multiple trimming."
+  ],
+  "CO_CV": {
+    "BNCI2014001": {"patch_size": 125, "emb_size": 40, "tem_depth": 2, "tem_heads": 2, "chn_depth": 2, "chn_heads": 2, "spa_dim": 16, "latent_dim": 80},
+    "BNCI2014004": {"patch_size": 125, "emb_size": 40, "tem_depth": 2, "tem_heads": 2, "chn_depth": 2, "chn_heads": 2, "spa_dim": 16, "latent_dim": 80},
+    "Zhou2016":    {"patch_size": 125, "emb_size": 40, "tem_depth": 2, "tem_heads": 2, "chn_depth": 2, "chn_heads": 2, "spa_dim": 16, "latent_dim": 80},
+    "Blankertz2007": {"patch_size": 125, "emb_size": 40, "tem_depth": 2, "tem_heads": 2, "chn_depth": 2, "chn_heads": 2, "spa_dim": 16, "latent_dim": 80},
+    "BNCI2014002": {"patch_size": 128, "emb_size": 40, "tem_depth": 4, "tem_heads": 2, "chn_depth": 4, "chn_heads": 2, "spa_dim": 16, "latent_dim": 80},
+    "OpenBMI":     {"patch_size": 32,  "emb_size": 40, "tem_depth": 4, "tem_heads": 2, "chn_depth": 4, "chn_heads": 2, "spa_dim": 16, "latent_dim": 80}
+  },
+  "LOSO": {
+    "BNCI2014001": {"patch_size": 125, "emb_size": 40, "tem_depth": 2, "tem_heads": 2, "chn_depth": 2, "chn_heads": 2, "spa_dim": 16, "latent_dim": 80},
+    "BNCI2014004": {"patch_size": 125, "emb_size": 40, "tem_depth": 2, "tem_heads": 2, "chn_depth": 2, "chn_heads": 2, "spa_dim": 16, "latent_dim": 80},
+    "Zhou2016":    {"patch_size": 125, "emb_size": 40, "tem_depth": 6, "tem_heads": 2, "chn_depth": 6, "chn_heads": 2, "spa_dim": 16, "latent_dim": 80},
+    "Blankertz2007": {"patch_size": 125, "emb_size": 40, "tem_depth": 6, "tem_heads": 2, "chn_depth": 6, "chn_heads": 2, "spa_dim": 16, "latent_dim": 80},
+    "BNCI2014002": {"patch_size": 128, "emb_size": 40, "tem_depth": 6, "tem_heads": 2, "chn_depth": 6, "chn_heads": 2, "spa_dim": 16, "latent_dim": 80},
+    "OpenBMI":     {"patch_size": 32,  "emb_size": 40, "tem_depth": 6, "tem_heads": 2, "chn_depth": 6, "chn_heads": 2, "spa_dim": 16, "latent_dim": 80},
+    "CHSZ":        {"patch_size": 100, "emb_size": 60, "tem_depth": 2, "tem_heads": 2, "chn_depth": 2, "chn_heads": 2, "spa_dim": 16, "latent_dim": 120},
+    "NICU":        {"patch_size": 128, "emb_size": 60, "tem_depth": 2, "tem_heads": 2, "chn_depth": 2, "chn_heads": 2, "spa_dim": 16, "latent_dim": 120},
+    "self_collected_mi_3class_250hz": {
+      "patch_size": 125, "emb_size": 40, "tem_depth": 2, "tem_heads": 2, "chn_depth": 2, "chn_heads": 2, "spa_dim": 16, "latent_dim": 80,
+      "note": "Extension for 250 Hz 3-class MI matching BNCI2014001 Table-S6 LOSO (not an original Table-S6 entry)."
+    }
+  }
+}

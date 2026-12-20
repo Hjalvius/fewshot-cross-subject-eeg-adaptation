@@ -1,0 +1,47 @@
+# Python / tooling
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.ty_cache/
+.venv/
+venv/
+dist/
+build/
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Data, checkpoints, archives, secrets (never commit!)
+*.npz
+*.npy
+*.mat
+*.edf
+*.gdf
+*.fif
+*.pt
+*.pth
+*.ckpt
+*.onnx
+*.safetensors
+*.tar
+*.tar.gz
+*.tgz
+*.zip
+*.bundle
+*.h5
+*.hdf5
+*.pkl
+*.pickle
+*.env
+.env*
+*secret*
+*token*
+id_rsa*
+id_ed25519*

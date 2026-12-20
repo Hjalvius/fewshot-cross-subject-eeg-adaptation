@@ -1,0 +1,112 @@
+[
+  {
+    "id": "F1",
+    "name_cn": "16步 Heun 流扩散 vs 重复真实",
+    "name_en": "16-step Heun Flow Diffusion vs Repeated Real",
+    "cohort": "BNCI2014001 sub-01 K=1 (240 Stage-2 runs, 4 models × 5 seeds)",
+    "control": "none (repeat real), matched 600+600 steps",
+    "delta_pp": -1.12,
+    "delta_detail": "-1.12 / -0.31 / -1.04 / -1.30 pp across 4 contrastive losses",
+    "status": "falsified"
+  },
+  {
+    "id": "F2",
+    "name_cn": "28人任务监督有界残差编辑",
+    "name_en": "Task-Supervised Bounded Residual Editor (n=28)",
+    "cohort": "Session 2 (28 subjects × K=1,5 × 2 seeds = 1,232 rows)",
+    "control": "Matched-step real-only classifier continuation",
+    "delta_pp": -0.04,
+    "delta_detail": "-0.04 pp at both K=1 & K=5; 112/112 predictions identical without source; KKT Oracle 99.32%/99.47%",
+    "status": "falsified"
+  },
+  {
+    "id": "F3",
+    "name_cn": "Direct Latent Transport (Gate 4/5)",
+    "name_en": "Direct Latent Transport vs Latent Noise",
+    "cohort": "Session 2 confirm (27 subjects × K=1,3,5,10)",
+    "control": "Latent Gaussian noise baseline (48.95%) / Full FT (55.13%)",
+    "delta_pp": -0.02,
+    "delta_detail": "48.93% vs 48.95% noise; Matched−Shuffled = -0.02 pp; -6.20 pp vs Full FT",
+    "status": "falsified"
+  },
+  {
+    "id": "F4",
+    "name_cn": "FiLM 条件与显式分布对齐损失",
+    "name_en": "FiLM Conditioning & Explicit Alignment Losses",
+    "cohort": "Session 2 (1,456 runs: 28 subj × 4 K × 13 methods)",
+    "control": "replay_ce (53.74% cross-K mean; target_ce = 56.03%)",
+    "delta_pp": -0.88,
+    "delta_detail": "MK-MMD -0.88 pp, LMMD/center -0.39 pp, EA+replay -2.40 pp, adapter_only -4.13 pp; Holm p>0.05",
+    "status": "falsified"
+  },
+  {
+    "id": "F5",
+    "name_cn": "推理期 CORAL / RMS 特征对齐",
+    "name_en": "Calibration-only Inference CORAL / RMS",
+    "cohort": "BNCI2014001 sub-01 K=1 (135 ckpts × 4 = 540 evals)",
+    "control": "Unaligned joint parent (50.15% mean across 9 backbones)",
+    "delta_pp": -6.59,
+    "delta_detail": "CORAL 43.56% (-6.59 pp), RMS 38.46% (-11.69 pp), CORAL+RMS 37.36% (-12.79 pp); DBConformer 63.12%→39.27%",
+    "status": "falsified"
+  },
+  {
+    "id": "F6",
+    "name_cn": "预训前硬筛 Top-5 源从头重训",
+    "name_en": "Hard Top-5 Source Pruning + Retrain from Scratch",
+    "cohort": "Session 2 confirm (27 subjects, 672 jobs)",
+    "control": "All-source (27 sources) pretrained + FT",
+    "delta_pp": -13.32,
+    "delta_detail": "-11.28 to -14.90 pp (mean -13.32 pp); even query-informed Oracle-5 drops to 39.18%-42.06%",
+    "status": "falsified"
+  },
+  {
+    "id": "F7",
+    "name_cn": "动态学习型 Router (D 组 / 共享骨干 MLP)",
+    "name_en": "Learned Dynamic Router (D-group / Shared-Backbone MLP)",
+    "cohort": "BNCI2014001 (9 subj × 5 seeds DBConformer; 9 subj × 3 seeds MLP)",
+    "control": "Uniform expert fusion",
+    "delta_pp": -5.24,
+    "delta_detail": "D-group DBConformer -4.65/-3.74/-7.33 pp (mean -5.24 pp); shared-backbone MLP -0.67 pp [-1.58, +0.21]",
+    "status": "falsified"
+  },
+  {
+    "id": "F8",
+    "name_cn": "Ren 元梯度重加权 vs 源+目标混合回放",
+    "name_en": "Ren Meta-Gradient Reweighting vs Mixed Replay",
+    "cohort": "BNCI2014001 pooled8 (9 subj × 3 seeds, 4,752 rows)",
+    "control": "Mixed source+target replay (matched target-label access)",
+    "delta_pp": -0.04,
+    "delta_detail": "+1.34 pp vs source-only replay, but -0.04 pp [-0.93, +0.64] vs mixed replay",
+    "status": "falsified"
+  },
+  {
+    "id": "F9",
+    "name_cn": "固定 1:1 叠加 13 维无监督生理先验",
+    "name_en": "Unconditional 1:1 13-dim Physiology Prior",
+    "cohort": "CHSZ (27 pts) & NICU (39 pts), K=1 seeds 0/1",
+    "control": "Pure OOF-CE weighting (ce_weighted)",
+    "delta_pp": -0.75,
+    "delta_detail": "CHSZ -0.75 pp [-1.70, +0.10] (tail -8.14 pp); NICU +0.56 pp [-0.54, +1.91], median 0.00 pp (excl. top-3: -0.41 pp)",
+    "status": "boundary"
+  },
+  {
+    "id": "F10",
+    "name_cn": "对照正例：冻结多源专家目标原型 (E 组 K=10)",
+    "name_en": "Positive Anchor: Frozen Target Prototype (E-group K=10)",
+    "cohort": "BNCI2014001 (9 subj × 5 seeds, DBConformer)",
+    "control": "Native-head uniform expert fusion (53.07%)",
+    "delta_pp": 6.49,
+    "delta_detail": "59.56% vs 53.07% (+6.49 pp, 8/9 improved, worst tail -0.31 pp); pure prototype contributes +5.91 pp",
+    "status": "verified_positive"
+  },
+  {
+    "id": "F11",
+    "name_cn": "对照正例：经验贝叶斯收缩原型 (Table-S6 K=1)",
+    "name_en": "Positive Anchor: Empirical-Bayes Shrinkage Prototype (K=1)",
+    "cohort": "BNCI2014001 Table-S6 DBConformer_S6 (9 subj × 3 seeds)",
+    "control": "Pure target prototype (pooled 34.59% / MoE 34.68%)",
+    "delta_pp": 6.04,
+    "delta_detail": "Pooled +6.04 pp [+1.70, +11.07] (vs linear probe +7.64 pp, CE -1.990); MoE +5.30 pp [+0.42, +10.63]",
+    "status": "verified_positive"
+  }
+]
