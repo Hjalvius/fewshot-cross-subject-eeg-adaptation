@@ -1,101 +1,229 @@
 # Few-Shot Cross-Subject EEG Adaptation
 
-**面向极少目标样本（`K = 0..20`）的跨被试/跨患者 EEG 自适应：准确率–校准权衡、多源 `OOF-CE` 专家剪枝与经验贝叶斯收缩原型**  
-*Leak-free Few-Shot Cross-Subject EEG Adaptation: Accuracy–Calibration Trade-offs, Multi-Source OOF-CE Expert Pruning, and Empirical-Bayes Shrinkage Prototypes*
+面向跨被试 / 跨患者 EEG 分类的少样本适配实验代码与结果记录。目标个体仅提供每类 `K = 0..20` 条标注样本时，对比不同适配方式的效果、概率校准和个体差异，并记录未超过匹配基线的对照实验。
 
-[![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-blue.svg)](pyproject.toml)
-[![Tests](https://img.shields.io/badge/pytest-anti--leakage%20%26%20redaction-success.svg)](tests/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+主要结论：
 
----
-
-## 核心问题与一屏结论 | TL;DR
-
-**中文**：新被试/新患者仅提供极少标注校准样本（每类 `K = 1..20` 试次或 4 秒窗口）时，复杂生成式增强（扩散、有界残差编辑）、显式分布对齐（`CORAL`、`MK-MMD`、`FiLM`）和动态路由器在等预算对照下**均未超过简单基线**。真正决定效果差异的是**目标信息介入模型的位置**：
-1. **源预训练 + 受控微调**跨 3 类独立队列提升准确率，同时体现出**极少样本全微调过置信导致概率校准恶化**的权衡。
-2. **独立多源专家池 + 校准集折外交叉熵（`OOF CE`）赋权/剪枝**在 `K = 1` 下跨 4 主干超过单模型与随机筛选；患者级置信区间与受损尾部表明**无条件叠加生理先验会引发负迁移**。
-3. **冻结多源特征 + 经验贝叶斯收缩原型（`K = 1–2`）→ 校准多源线性读出（`K = 10–20`）**在不改骨干的前提下打通 `K = 0..20` 全连续谱，解决纯目标原型的 `K = 1` 高方差塌缩并实现多个 `K` 下 **`9/9` 全员正收益**。
-
-**English**: Under extreme target scarcity (`K = 0..20` labeled trials/windows per class), complex generators (flow diffusion, residual editing), explicit alignment (`CORAL`, `MK-MMD`, `FiLM`), and learned dynamic routers **fail to beat matched-budget baselines**. What actually works is *where* target calibration enters the pipeline:
-1. **Controlled-step fine-tuning** consistently boosts Balanced Accuracy (BA) across 3 independent cohorts, while exposing a sharp **accuracy vs. probability-calibration (CE/Brier) trade-off**.
-2. **Independent multi-source expert pools with calibration out-of-fold CE (`OOF CE`) weighting and top-1/4 pruning** beat single-model and random-pruning controls even at `K = 1` across 4 backbones—while patient-level tail audits refute unconditional 1:1 fusion of an unsupervised physiological prior.
-3. **Frozen multi-source representations with Empirical-Bayes shrinkage prototypes (`K = 1–2`) transitioning to calibrated expert probes (`K = 10–20`)** bridge the full `K = 0..20` continuum without modifying backbones, fixing `K = 1` variance collapse and delivering **`9/9` unanimous subject gains** at `K = 2, 10, 20` vs. native uniform fusion.
+- 源预训练加受控步数微调在 3 类队列上都提高了 `Balanced Accuracy`（BA），但在极少样本下全模型微调容易过置信，概率校准（`CE` / `Brier`）变差，冻结骨干只调分类头校准最好。
+- 保留独立多源专家池、在聚合阶段用目标校准集折外交叉熵（`OOF CE`）赋权和前 `1/4` 剪枝，在 `K = 1` 下跨 4 个主干超过单模型和随机筛选；直接按固定 1:1 叠加 13 维生理先验没有带来整体增益，且在部分患者上出现负迁移。
+- 把目标信息用于潜空间生成条件、显式分布对齐、推理期 `CORAL` 或动态 Router 时，在匹配预算对照下均未超过简单基线；改为在冻结多源特征空间使用目标原型或经验贝叶斯收缩原型读出后，准确率随 `K` 稳定提升，并在 `K = 1–2` 到 `K = 10–20` 之间呈现出从收缩原型到校准多源线性探针的切换。
 
 ---
 
-## 三条已验证研究路径总表 | Three Verified Research Paths
+## 数据与实验设置
 
-| 路径 / Path | 机制 / Mechanism | 验证队列与规模 / Verified Cohorts | 量化结果 / Quantitative Result |
-|---|---|---|---|
-| **路径一**<br>Path 1 | 源预训练 + 受控步数微调<br>*Pretrain + Controlled FT & Calibration Trade-off* | 自采 3 分类 MI（28 人 / 27 人确认集）<br>`BNCI2014001`（9 人 × 3 seeds，81/81 早停）<br>`CHSZ`（13–15 人）/ `NICU`（22–23 人）`FT20` | • 自采 27 人确认集：`48.72% → 53.91%–56.71%`（28 人全集 `K=10` `+8.17 pp`）<br>• `BNCI pooled8 DBConformer`：跨 K **`+4.74 pp`**（`7/9` 获益），但全微调过置信致 `CE: 1.609→1.889, Brier: 0.784→0.793`；仅调分类头获最优校准（**`CE=1.373, Brier=0.717`**）<br>• `CHSZ/NICU` 补足有效 epoch 后 `FT20` 达 **`87.75%–94.47%`** / **`66.54%–76.61%`** |
-| **路径二**<br>Path 2 | 独立多源专家池 + `OOF CE` 选源与前 1/4 剪枝<br>*Multi-Source MoE, OOF-CE Pruning & Prior Boundary* | `CHSZ`（27 人）/ `NICU`（39 人）`K=1` × 2 seeds<br>4 主干：`EEGNet / DBConformer / EEGWaveNet / SlimSeiz`<br>13 维生理先验配对审计 + 实验 A/B | • 避开硬删源重训坍缩（实验 B：**`−11.28 ~ −14.90 pp`**）<br>• `DBConformer_SZ`：`CHSZ` `83.69%→86.49%`（前 1/4 **`87.59%`**，超 32 次随机均值 **`+4.21 pp`**）；`NICU` `69.08%→70.32%`（前 1/4 超随机 **`+2.02 pp`**）<br>• 1:1 生理先验边界：`CHSZ −0.75 pp`（尾部 `−8.14 pp`），`NICU +0.56 pp`（中位数 `0.00`，剔除前 3 后 `−0.41 pp`），CI 均跨零 |
-| **路径三**<br>Path 3 | 冻结多源表征 + 目标/收缩原型无参读出<br>*Frozen Prototype & EB-Shrinkage Continuum (`K=0..20`)* | `BNCI2014001` 5-seed A–F 全量（9 人）<br>Table-S6 `DBConformer_S6` & `EEGNet`<br>`K = 0, 1, 2, 5, 10, 20` × 3 seeds（3,726 行） | • 5-seed `E` 组 `K=10`：**`59.56%`** vs 原头等权 `53.07%`（**`+6.49 pp`**, `8/9` 获益，最差尾部仅 `−0.31 pp`）<br>• Table-S6 `K=1` 收缩原型：单模型 **`+6.04 pp`**（`40.62% vs 34.59%`），较线性探针 **`+7.64 pp`** 且 **`CE −1.990`**；MoE **`+5.30 pp`**<br>• 机制切换律：`K=1–2` 收缩原型占优 → `K=10–20` 校准多源线性读出主导（**`51.18%→53.90%, CE=1.097`**） |
+1. 外层采用留一被试 / 患者（LOSO）划分，源模型训练、早停和源统计量估计不包含留出目标个体的任何样本。
+2. 试次或窗口切分、重复信号去重都在归一化、统计量估计和采样之前完成。
+3. 目标测试集（`target_test`）不进入标准化、BatchNorm 运行统计量（评测期固定 `eval()`）、原型估计、专家赋权、早停和超参选择。
+4. 目标校准集按时间顺序构造嵌套子集 `support(K1) ⊆ support(K2)`。仓库中的 `tests/test_leakage_and_tampering.py` 检查大幅篡改查询集后，原型、专家权重以及未篡改样本预测保持比特级不变。
+5. 统计口径说明：
+   - 癫痫 `CHSZ`（27 人）与 `NICU`（39 人）所有结果均为 4 秒窗口级分类指标，不代表连续监测事件级检出率或每小时误报率。
+   - 配对 Bootstrap 95% 置信区间（CI）按被试或患者重采样（`n_boot = 2,000`），不对同一患者内窗口混池重采样。
+   - `BNCI2014001` 在不同实验协议下被复用，不重复计为独立队列复现次数。
+6. `DBConformer` Table-S6 配置（见 `configs/table_s6_loso.json` 与 `src/fewshot_eeg/s6_config.py`）修正了两处上游实现差异：
+   - 上游 `TransformerEncoder` 默认写死 `num_heads=10`，与 Table S6 规定的 `2` 头不符；实例化后替换为 `num_heads=2` 并重置 BatchNorm 运行统计量。
+   - 上游 `Stem.forward` 在非特定数据集分支强制执行 `out[:, :, :-1]`（原意处理 `1001 → 1000`），导致已为 `patch_size` 整数倍的输入（如 `1250`、`2000`、`1024`）少掉 1 个采样点；改为按 `(T // patch_size) * patch_size` 显式裁剪。
+   - 癫痫历史分支使用的 `DBConformer_SZ`（`emb=80`、空间均值池化）与 Table-S6 的 `CHSZ` / `NICU`（`emb=60, heads=2`）是不同配置快照，分开统计、不混载权重。
 
-> **口径防重复声明 / Non-Double-Counting Note**：All summaries above are computed strictly from sanitized files under [`results/`](results/). `CHSZ` and `NICU` epilepsy results are **window-level** few-shot metrics (not event-level alarms/hour). `BNCI2014001` is reused across multiple controlled protocols and is **not** counted as independent cohort replications.
-
----
-
-## 实验可视化 | Showcase Figures
-
-All 4 figures (300 DPI) are generated reproducibly by [`scripts/generate_showcase_figures.py`](scripts/generate_showcase_figures.py) directly from [`results/`](results/).
-
-### 1. 路径一：跨队列受控微调与“准确率–校准”权衡 / Path 1: Accuracy vs. Calibration Trade-off
-![Path 1 Accuracy vs Calibration Trade-off](assets/fig1_path1_acc_vs_calibration.png)
-
-### 2. 路径二：`K=1` `OOF-CE` 剪枝与无监督生理先验尾部异质性 / Path 2: OOF-CE Pruning & Prior Tail Heterogeneity
-![Path 2 OOF-CE Pruning and Physiology Prior Tail](assets/fig2_path2_oof_ce_pruning_and_prior.png)
-
-### 3. 路径三：Table-S6 `K = 0..20` 经验贝叶斯收缩原型连续谱与机制切换 / Path 3: Shrinkage Prototype Continuum
-![Path 3 K=0..20 Shrinkage Prototype Continuum](assets/fig3_path3_kgrid_shrinkage_continuum.png)
-
-### 4. 等预算对照负例汇总 / Matched-Budget Falsification Landscape
-![Matched-Budget Falsification Landscape](assets/fig4_falsified_hypotheses_landscape.png)
+硬件与运行环境：自采 Session 2、`BNCI2014001` 5-seed A–F 和 `DBConformer_SZ` 专家训练在远端 Linux GPU 服务器完成；Table-S6 `BNCI2014001` `K = 0..20` 矩阵在本地 `NVIDIA GeForce RTX 5070 Laptop GPU` 完成（`63,964.5 s`，`3,726` 行，`query_used_in_fit = false`）；13 维生理先验配对实验在远端 Linux 单线程 CPU 完成（禁用 CUDA）。
 
 ---
 
-## 等预算对照结果摘要 | Matched-Budget Negative Controls (A/B)
+## 一、源预训练 + 受控步数微调与概率校准权衡
 
-| 编号 / ID | 被检验假设 / Hypothesis Tested | 匹配对照 / Matched Control | 实测 ΔBA (pp) | 失败原因 / Diagnosis |
-|---|---|---|---:|---|
-| `F1` | 16 步 Heun 流扩散（240 组 Stage 2） | 重复真实样本（同 `600+600` 步） | `−1.12` | 四种对比约束下全部负收益（`−0.31 ~ −1.30 pp`） |
-| `F2` | 28 人有界残差编辑器（1,232 行） | 同预算真实样本续训分类头 | `−0.04` | 去源/错源 112/112 预测完全一致；KKT Oracle 证优化达 `99.32%/99.47%` 上界，根因为**目标失配** |
-| `F3` | Direct Latent Transport（27 人） | 潜空间高斯噪声参照（`48.95%`） | `−0.02` | 未超简单噪声；`Matched−Shuffled = −0.02 pp`，落后全微调 `6.20 pp` |
-| `F4` | FiLM / `MK-MMD` / `LMMD`（1,456 组） | 无对齐源回放 `replay_ce` | `−0.88` | 全部对齐损失均负向（`−0.14 ~ −2.40 pp`），Holm `p > 0.05` |
-| `F5` | 推理期 `CORAL` / `RMS`（540 组） | 不变换 `joint` 父模型（`50.15%`） | `−6.59` | `K=1` 下 4 条样本估计高维协方差方差过大，`DBConformer` `63.12%→39.27%` |
-| `F6` | 预训前硬筛 Top-5 源从头重训 | 全 27 源预训练 + 微调 | `−13.32` | 样本骤减致表征坍缩，连事后 `Oracle-5` 亦仅 `39.18%–42.06%` |
-| `F7` | 动态学习型 Router（`D` 组 / MLP） | 均匀专家融合 | `−5.24` | 有效专家数坍缩，权重与真实专家边际贡献秩相关仅 `0.064` |
-| `F8` | `Ren` 元梯度重加权 | 源+目标混合回放（同目标标签） | `−0.04` | 相对纯源回放 `+1.34 pp`，但对齐目标标签访问后归零 |
-| `F9` | 固定 1:1 叠加 13 维生理先验 | 纯 `OOF-CE` 加权 | `−0.75` | `CHSZ` 尾部受损 `−8.14 pp`；`NICU` 中位数 `0.00 pp`，CI 均跨零 |
+### 1.1 自采 Session 2 三分类 MI
 
-完整数学定义、逐患者置信区间与失败归因见：
-- 中文深度技术与消融报告：[`docs/METHODS_AND_RESULTS_CN.md`](docs/METHODS_AND_RESULTS_CN.md)
-- 等预算证伪台账：[`docs/FALSIFIED_HYPOTHESES_LEDGER.md`](docs/FALSIFIED_HYPOTHESES_LEDGER.md)
-- 字节实习简历 Bullet 与面试深挖 Q&A：[`docs/BYTEDANCE_RESUME_BULLETS.md`](docs/BYTEDANCE_RESUME_BULLETS.md)
+21 通道，250 Hz，每人 5 runs × 15 trials，匹配 100 次目标更新预算。因 `sub-00` 早期参与冒烟检查，主汇总以 27 人为确认集，同时保留 28 人全集数字（括号外为 27 人确认集，括号内为 28 人全集）：
+
+| 方法 | K=1 | K=3 | K=5 | K=10 |
+|---|---:|---:|---:|---:|
+| `Source-only`（零目标标签） | 48.72 (49.29) | 48.72 (49.29) | 48.72 (49.29) | 48.72 (49.29) |
+| `Target-only` | 37.20 (37.62) | 41.23 (41.83) | 41.07 (41.59) | 42.80 (43.73) |
+| `Source Pretrain + Full FT` | 53.91 (54.68) | 55.31 (55.63) | 54.57 (54.84) | 56.71 (57.46) |
+
+`K = 10` 时 28 人全集平均提升 +8.17 pp（胜/平/负 = `23/2/3`），`sub-04`、`sub-09`、`sub-14` 出现负迁移。
+
+### 1.2 `BNCI2014001` `pooled8 DBConformer` 与概率校准
+
+9 人 × 3 seeds，81/81 独立预训练均满足“至少 60 轮且连续 25 轮源验证 `CE` 无改善”早停，核验 4,752 条记录：
+
+| 方法 | K=1 BA | K=3 BA | K=5 BA | K=10 BA | 跨 K 均值 BA | 跨 K `CE` (↓) | 跨 K `Brier` (↓) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| `MoE` 均匀融合 | 42.30 | 42.30 | 42.30 | 42.30 | 42.30 | 1.457 | 0.751 |
+| `MoE` MLP 动态门控 | 41.69 | 41.51 | 41.65 | 41.69 | 41.63 | 1.493 | 0.752 |
+| `pooled8` 不适应（Source） | 41.80 | 41.80 | 41.80 | 41.80 | 41.80 | 1.609 | 0.784 |
+| `pooled8` 仅分类头微调 | 43.21 | 43.85 | 44.64 | 45.41 | 44.28 | 1.373 | 0.717 |
+| `pooled8` 全模型微调 | 43.87 | 46.35 | 46.66 | 49.29 | 46.54 | 1.889 | 0.793 |
+| `pooled8` 源+目标混合回放 | 42.90 | 43.09 | 43.44 | 43.48 | 43.23 | 1.380 | 0.727 |
+| `pooled8` `Ren` 元梯度重加权 | 42.75 | 42.82 | 43.04 | 44.14 | 43.19 | 1.413 | 0.726 |
+
+`pooled8_full_ft` 相对 `pooled8_source` 的 9 人配对差值为 +4.74 pp（95% CI `[+1.51, +8.17]`，`7/9` 人改善）。但全模型微调在极少样本下出现过置信错误，`CE` 从 `1.609` 升至 `1.889`，`Brier` 从 `0.784` 升至 `0.793`；冻结骨干仅调分类头带来 +2.47 pp 的 BA 提升，同时 `CE = 1.373`、`Brier = 0.717` 是表中最低。
+
+### 1.3 临床癫痫 `CHSZ` / `NICU` 源训练预算轨迹与 `FT20`
+
+`DBConformer_SZ`，阶段子集（`CHSZ` 13–15 人、`NICU` 22–23 人），`seeds 0/1`，指标为 `BCA`（%）：
+
+| 数据集与 K | `fixed600`（源直测 → `FT20`） | `epoch 1` | `epoch 3` | `epoch 10` |
+|---|---|---|---|---|
+| `CHSZ K=1` (n=15) | 79.17 → 83.77 | 78.69 → 82.03 | 81.59 → 84.27 | 80.66 → 87.75 |
+| `CHSZ K=5` (n=14) | 78.19 → 88.85 | 78.19 → 89.63 | 80.53 → 90.10 | 79.28 → 90.25 |
+| `CHSZ K=10` (n=13) | 80.57 → 94.28 | 80.63 → 93.48 | 82.91 → 94.47 | 81.64 → 94.25 |
+| `NICU K=1` (n=23) | 58.02 → 63.40 | 59.27 → 63.11 | 62.31 → 66.46 | 63.44 → 66.54 |
+| `NICU K=5` (n=23) | 58.02 → 70.85 | 59.27 → 72.94 | 62.31 → 73.62 | 63.44 → 74.65 |
+| `NICU K=10` (n=22) | 56.79 → 75.73 | 58.43 → 75.35 | 61.02 → 76.57 | 62.86 → 76.61 |
+
+固定 `600` 步（`batch=32`）在 `NICU` 上只折合 `0.40–0.43` 个有效 epoch，存在源欠训练。补足到 `3–10` epoch 后，零样本 `BCA` 提升 +4.3 ~ +6.1 pp；再经 20 步目标微调（`FT20`），`CHSZ` 达到 87.75%–94.47%，`NICU` 达到 66.54%–76.61%。
+
+![路径一：跨队列受控微调与准确率–校准权衡](assets/fig1_path1_acc_vs_calibration.png)
 
 ---
 
-## 核心代码与快速复现 | Quickstart & Architecture
+## 二、多源专家池、`OOF CE` 选源剪枝与生理先验对比
+
+### 2.1 方法公式
+
+给定 $E$ 个各自在单个源个体上训练的专家以及目标校准集 $S = \{(x_i, y_i)\}_{i=1}^{KC}$：
+
+1. 专家折外交叉熵（`OOF CE`）：对于纯源专家，目标 support 为 100% 样本外；对经过目标拟合的分支则使用留一/五折交叉拟合预测 $\hat{p}_{i,e}$：
+   $$\ell_e = -\frac{1}{|S|} \sum_{i \in S} \log \max(\hat{p}_{i,e,y_i}, 10^{-8})$$
+2. 收缩 Softmax 赋权（`ce_weighted`，默认 $\lambda = 0.5, T = 1.0$）：
+   $$w_e^{\text{CE}} = (1 - \lambda) \frac{\exp(-\ell_e / T)}{\sum_{j=1}^E \exp(-\ell_j / T)} + \frac{\lambda}{E}$$
+3. 前 `1/4` 剪枝（`ce_top_quarter`）：按 $\ell_e$ 稳定升序保留前 $m = \max(1, \lceil E/4 \rceil)$ 名专家等权融合（`E = 8` 时 `ceil` 和 `round` 都取 2；`CHSZ` 26 源时 `ceil` 取 7）。
+4. 13 维无量纲生理特征先验融合（`physiology_ce`，固定 1:1 审计配置）：对每个 4 秒窗提取 5 个频带相对谱功率、归一化谱熵、频谱峰占比、RMS 归一化线长、Hjorth mobility / complexity、Hilbert 包络变异系数（以上取通道中位数），再加通道 RMS 变异系数和通道对绝对相关均值；按源—目标两类标准化中心距离构造 $\pi_e = \mathrm{softmax}(-d_e / \tau_{\text{med}})$：
+   $$w_e^{\text{phys+CE}} = 0.5 \cdot \frac{1}{E} + 0.5 \cdot \mathrm{softmax}(\alpha \log \pi_e - \beta \ell_e), \quad \alpha = \beta = 1$$
+
+### 2.2 跨 4 主干 `K = 1` 复现
+
+`CHSZ` 27 人与 `NICU` 39 人全队列，`seeds 0/1`（单位：% / Kappa 原尺度）：
+
+| 数据集 | 主干模型 | 全源单模型 BAC | 最佳单模型 BAC | 专家等权 BAC | 最佳 `OOF CE` 专家 BAC | AUC / F1 / Kappa | 专家 − 最佳单模型 |
+|---|---|---:|---:|---:|---:|---:|---:|
+| `CHSZ` (27) | `EEGNet` | 71.37 | 73.62 | 79.54 | 81.65 | 88.50 / 55.97 / 0.508 | +8.03 pp |
+| `CHSZ` (27) | `DBConformer` | 79.32 | 82.78 | 84.87 | 86.90 | 92.61 / 61.85 / 0.580 | +4.12 pp |
+| `CHSZ` (27) | `EEGWaveNet` | 75.62 | 83.54 | 83.78 | 85.46 | 94.42 / 60.54 / 0.558 | +1.92 pp |
+| `CHSZ` (27) | `SlimSeiz` | 75.45 | 76.69 | 82.35 | 83.70 | 93.21 / 58.27 / 0.529 | +7.01 pp |
+| `NICU` (39) | `EEGNet` | 59.79 | 62.16 | 66.43 | 67.25 | 75.93 / 41.28 / 0.259 | +5.09 pp |
+| `NICU` (39) | `DBConformer` | 60.53 | 68.58 | 70.42 | 70.83 | 79.92 / 47.25 / 0.313 | +2.24 pp |
+| `NICU` (39) | `EEGWaveNet` | 62.12 | 67.43 | 67.87 | 69.10 | 79.66 / 42.29 / 0.299 | +1.67 pp |
+| `NICU` (39) | `SlimSeiz` | 65.14 | 67.75 | 67.98 | 70.76 | 83.45 / 46.66 / 0.366 | +3.01 pp |
+
+### 2.3 `DBConformer_SZ` 筛选与 13 维生理先验对照（`K = 1, seeds 0/1`）
+
+| 方法 | `CHSZ` (27) BCA | `CHSZ` AUC | `CHSZ` F1 | `NICU` (39) BCA | `NICU` AUC | `NICU` F1 |
+|---|---:|---:|---:|---:|---:|---:|
+| `uniform`（全专家等权） | 83.69 | 92.38 | 62.36 | 69.08 | 78.94 | 44.30 |
+| `ce_weighted`（`OOF CE` 赋权） | 86.49 | 92.86 | 62.81 | 70.32 | 79.59 | 46.00 |
+| `ce_top_quarter`（`OOF CE` 前 1/4） | 87.59 | 93.92 | 60.13 | 70.15 | 79.09 | 46.09 |
+| `random_top_quarter_mean`（32 次随机均值） | 83.38 | 91.99 | 59.84 | 68.13 | 77.64 | 42.75 |
+| `physiology_only`（纯先验） | 83.67 | 92.68 | 62.21 | 69.18 | 79.62 | 44.56 |
+| `physiology_ce`（先验 + `OOF CE` 1:1） | 85.74 | 92.86 | 61.92 | 70.88 | 80.19 | 46.69 |
+| `shuffled_physiology_ce_mean`（32 次置换） | 86.58 | 92.87 | 61.96 | 70.12 | 79.40 | 45.64 |
+
+在 `CHSZ` 上，`ce_weighted` 比 `uniform` 高 +2.81 pp，`ce_top_quarter` 达 87.59%，比 32 次随机 1/4 均值（83.38%）高 +4.21 pp；在 `NICU` 上，`ce_weighted` 比 `uniform` 高 +1.24 pp，`ce_top_quarter` 比 32 次随机均值（68.13%）高 +2.02 pp。注：另一组独立随机抽样流 `random_0.25` 的均值在 `CHSZ` / `NICU` 为 83.50% / 68.27%，对应差值为 +4.09 pp / +1.88 pp。
+
+生理先验的个体配对结果与受损尾部：
+
+- `CHSZ`（27 人）：`physiology_ce − ce_weighted = -0.75 pp`（95% CI `[-1.70, +0.10]`，胜/平/负 `7/11/9`），略低于置换先验均值（`-0.84 pp`，CI `[-1.82, -0.002]`）；受损最多的 3 人是 `C17`（`-8.14 pp`）、`C24`（`-5.13 pp`）、`C19`（`-4.72 pp`）。
+- `NICU`（39 人）：`physiology_ce − ce_weighted = +0.56 pp`（95% CI `[-0.54, +1.91]`，胜/平/负 `19/1/19`，中位数 `0.00 pp`）；收益主要集中在 `N40`（`+18.43 pp`）、`N73`（`+11.91 pp`）、`N62`（`+6.42 pp`），剔除这 3 人后其余 36 人均值为 `-0.41 pp`。
+- `C17`、`C24`、`C19` 在 support 拟合损失上反而更好，但 query 掉点，说明先验失配不能靠 support 拟合损失自检。仓库 `src/fewshot_eeg/moe_pruning.py` 预留了保守回退接口 `p_final = (1 - g) * p_CE + g * p_physCE`（证据不足时 `g = 0`），尚待独立验证，不计为已验证结论。
+
+![路径二：K=1 OOF-CE 剪枝与生理先验尾部对比](assets/fig2_path2_oof_ce_pruning_and_prior.png)
+
+---
+
+## 三、冻结多源特征与经验贝叶斯收缩原型（`K = 0..20`）
+
+### 3.1 球面收缩原型
+
+在每个冻结专家的原生特征空间内，用 L2 归一化的源类均值与目标类均值做收缩：
+
+$$\mathbf{p}_c(K) = \mathrm{L2Norm}\!\left(\frac{K_c}{K_c + \kappa}\hat{\mathbf{z}}_c^{\text{tgt}} + \frac{\kappa}{K_c + \kappa}\hat{\mathbf{z}}_c^{\text{src}}\right), \qquad p(y=c \mid x) = \frac{\exp(\langle \hat{\mathbf{z}}(x), \mathbf{p}_c(K) \rangle / \tau)}{\sum_{c'} \exp(\langle \hat{\mathbf{z}}(x), \mathbf{p}_{c'}(K) \rangle / \tau)}$$
+
+超参在查看测试指标前锁定为 $\kappa = 2.0, \tau = 0.2$。计算 `OOF CE` 时采用精确留一试次法（`shrink_proto_loo_oof_probs`）：`K = 1` 移除唯一目标样本后 $K_c = 0$，自动回退到源原型 $\hat{\mathbf{z}}_c^{\text{src}}$，避免自泄漏。
+
+### 3.2 `Table-S6 DBConformer_S6` `K = 0..20` 结果（9 被试 × 3 seeds）
+
+| 方法 | K=0 BA (`CE`) | K=1 BA (`CE`) | K=2 BA (`CE`) | K=5 BA (`CE`) | K=10 BA (`CE`) | K=20 BA (`CE`) |
+|---|---:|---:|---:|---:|---:|---:|
+| `pooled_native` | 38.48 (1.359) | — | — | — | — | — |
+| `pooled_target_proto` | — | 34.59 (1.489) | 38.91 (1.392) | 39.37 (1.312) | 42.42 (1.235) | 44.04 (1.195) |
+| `pooled_shrink_proto` | — | 40.62 (1.524) | 42.28 (1.385) | 42.30 (1.283) | 44.33 (1.224) | 45.74 (1.189) |
+| `pooled_linear_probe` | — | 32.99 (3.514) | 39.24 (2.312) | 42.28 (1.656) | 46.74 (1.343) | 48.96 (1.156) |
+| `pooled_full_ft`（100 步） | — | 42.34 (1.329) | 41.88 (1.291) | 43.58 (1.228) | 46.62 (1.179) | 47.40 (1.145) |
+| `moe_native_uniform` | 36.92 (1.384) | 36.92 (1.384) | 36.92 (1.384) | 36.92 (1.384) | 36.92 (1.384) | 36.92 (1.384) |
+| `moe_target_proto_uniform` | — | 34.68 (1.327) | 38.58 (1.291) | 43.09 (1.270) | 47.65 (1.245) | 49.75 (1.237) |
+| `moe_shrink_proto_oof_ce` | — | 39.99 (1.316) | 42.28 (1.263) | 45.12 (1.233) | 48.50 (1.225) | 50.23 (1.224) |
+| `moe_linear_probe_oof_ce` | — | 33.70 (1.516) | 38.35 (1.362) | 45.56 (1.206) | 51.18 (1.128) | 53.90 (1.097) |
+
+配对 Bootstrap 95% CI 与最差 3 被试（`DBConformer_S6`）：
+
+| K | 对比组 | ΔBA (pp) | 95% CI (pp) | Δ`CE` | 胜/平/负 | 最差 3 被试 |
+|---:|---|---:|---|---:|---:|---|
+| 1 | `pooled_shrink_proto − pooled_target_proto` | +6.04 | `[+1.70, +11.07]` | +0.035 | `7/0/2` | `sub-07(-4.5)`, `sub-01(-0.7)`, `sub-03(+2.6)` |
+| 1 | `pooled_shrink_proto − pooled_linear_probe` | +7.64 | `[+3.03, +12.58]` | -1.990 | `8/0/1` | `sub-07(-4.5)`, `sub-05(+3.5)`, `sub-01(+3.6)` |
+| 1 | `moe_shrink_proto_oof_ce − moe_target_proto_uniform` | +5.30 | `[+0.42, +10.63]` | -0.011 | `7/0/2` | `sub-08(-7.6)`, `sub-07(-1.9)`, `sub-05(+1.0)` |
+| 2 | `moe_shrink_proto_oof_ce − moe_native_uniform` | +5.36 | `[+3.84, +7.02]` | -0.121 | `9/0/0` | `sub-05(+1.6)`, `sub-04(+2.8)`, `sub-02(+4.0)` |
+| 10 | `moe_shrink_proto_oof_ce − moe_native_uniform` | +11.57 | `[+7.10, +16.57]` | -0.159 | `9/0/0` | `sub-04(+0.2)`, `sub-05(+5.7)`, `sub-02(+6.6)` |
+| 20 | `moe_shrink_proto_oof_ce − moe_native_uniform` | +13.31 | `[+8.83, +18.69]` | -0.160 | `9/0/0` | `sub-04(+3.5)`, `sub-05(+6.6)`, `sub-08(+7.3)` |
+
+随样本数增加，读出方式的优劣出现明显切换：`K = 1–2` 时线性探针过拟合（`pooled_linear_probe` `K = 1 CE = 3.514`），收缩原型表现最好；到 `K = 10–20` 后，多源 `OOF CE` 加权的冻结特征线性探针（`moe_linear_probe_oof_ce`）达到 51.18%（`CE = 1.128`）和 53.90%（`CE = 1.097`），高于收缩原型。
+
+### 3.3 5-seed `BNCI2014001` `E` 组对照
+
+在独立的 5-seed `DBConformer` 多源专家池上（9 被试，`K = 10`），各专家空间内改用目标原型并固定权重（`E_scratch_target_fixed`）达到 59.56%，比原分类头等权（53.07%）高 +6.49 pp（`8/9` 人改善，范围从 `sub-04` 的 `-0.31 pp` 到 `sub-05` 的 `+14.58 pp`、`sub-09` 的 `+18.33 pp`）。其中无参目标原型读出本身贡献 +5.91 pp，固定权重额外贡献 +0.58 pp。
+
+![路径三：Table-S6 K=0..20 收缩原型连续谱与机制切换](assets/fig3_path3_kgrid_shrinkage_continuum.png)
+
+---
+
+## 四、未超过匹配基线的对照实验
+
+以下实验均在匹配训练步数或目标标签访问权后与对应基线比较，数据见 `results/falsified_hypotheses.json`：
+
+| ID | 方法 | 队列与规模 | 匹配对照 | 实测 ΔBA (pp) | 结论 |
+|---|---|---|---|---:|---|
+| `F1` | 16 步 Heun 流扩散（Stage 2） | `BNCI2014001 sub-01 K=1`，4 模型 × 12 组 × 5 seeds（240 项） | 同 `600+600` 步重复真实样本 | -1.12 | 未超过（四约束 `-0.31 ~ -1.30 pp`） |
+| `F2` | 28 人任务监督有界残差编辑器 | 自采 28 人 × `K=1,5` × 2 seeds（1,232 行） | 同预算真实样本续训分类头 | -0.04 | 未超过（`K=1` 和 `K=5` 均 `-0.04 pp`） |
+| `F3` | Direct Latent Transport | 自采 27 确认被试 × `K=1,3,5,10` | 潜空间高斯噪声（48.95%） | -0.02 | 未超过（较全微调低 6.20 pp） |
+| `F4` | FiLM 条件与显式分布对齐损失 | 自采 28 人 × 4 K × 13 方法（1,456 组） | 无对齐源回放 `replay_ce`（53.74%） | -0.88 | 未超过（范围 `-0.14 ~ -2.40 pp`） |
+| `F5` | 推理期 `CORAL` / `RMS` 对齐 | `BNCI2014001 sub-01 K=1`，135 ckpt × 4（540 组） | 不变换 `joint` 父模型（50.15%） | -6.59 | 明显下降（`RMS -11.69 pp`） |
+| `F6` | 预训前硬筛 Top-5 源从头重训 | 自采 27 确认被试（672 份任务） | 全 27 源预训练 + 微调 | -13.32 | 明显下降（`-11.28 ~ -14.90 pp`） |
+| `F7` | 动态学习型 Router（`D` 组 / MLP） | `BNCI2014001` 9 人 × 5 seeds（`D`）/ 3 seeds（MLP） | 均匀专家融合 | -5.24 | 明显下降（MLP `-0.67 pp`） |
+| `F8` | `Ren` 元梯度重加权 | `BNCI2014001 pooled8` 9 人 × 3 seeds（4,752 条） | 源+目标混合回放 | -0.04 | 持平（CI `[-0.93, +0.64]`） |
+| `F9` | 固定 1:1 叠加 13 维生理先验 | `CHSZ` 27 人 & `NICU` 39 人 `K=1` × 2 seeds | 纯 `OOF CE` 加权 | -0.75 | 边界（`CHSZ -0.75` / `NICU +0.56`，均跨零） |
+
+原因分析：
+
+- 潜空间生成与残差编辑（`F1`–`F3`）：残差编辑器相对直接微调表面涨 +0.43 pp，但给“仅用真实样本续训分类头”相同步数后变为 `-0.04 pp`（Holm 校正 `p = 1.0`）。在全部 112 个设置中置零或换入错类源样本，最终测试集预测类别 100% 相同，门控饱和到 `0.99983–0.99985`，`78.5%–80.0%` 坐标贴死 `±0.1` 边界。`E0` 精确投影 `KKT` Oracle 重放显示优化器已恢复了无额外源信息下理论下降量的 99.32%（`K=1`）和 99.47%（`K=5`），失败源于训练目标失配——编辑器只需沿教师分类头方向把坐标推到边界即可降 `CE`。
+- 显式对齐与推理期 `CORAL` / `RMS`（`F4`–`F5`）：`K = 1` 下四分类只有 4 条真实样本，高维协方差和通道 RMS 估计方差过大，全局白化破坏了已有判别边界（如 `DBConformer` `63.12% → 39.27%`）；1,456 组 FiLM / 对齐损失全部低于 `replay_ce` 且个体分化大（`sub-13 +5.56 pp`，`sub-17 -15.56 pp`）。
+- 预训前硬筛 Top-5 重训（`F6`）：实验 A 表明冻结空间同类原型距离与迁移效用正相关（Spearman `0.189 → 0.267`），但 `support loss` 与迁移效用负相关；实验 B 把源样本从 1,620 砍到 300 后从头重训导致欠拟合，连事后 `Oracle-5` 也只有 39.18%–42.06%。因此应保留全源专家池多样性，把筛选放到聚合阶段。
+- 动态 Router 与 `Ren` 元重加权（`F7`–`F8`）：虽然不可部署的逐试次 `any-expert-correct` Oracle 上界达 84.54%–88.00%，但学习型 Router 权重坍缩（有效专家数降至 `2.07`），与真实专家边际贡献秩相关仅 `0.064`；`Ren` 相对纯源回放涨 +1.34 pp，但对比同样使用目标标签的源+目标混合回放后差值归零（`-0.04 pp`）。
+
+![等预算对照结果与正例锚点对比](assets/fig4_falsified_hypotheses_landscape.png)
+
+---
+
+## 五、仓库结构与本地运行
 
 ```text
 fewshot-cross-subject-eeg-adaptation/
-├── configs/table_s6_loso.json           # IEEE JBHI Table-S6 DBConformer 精确超参表
-├── results/                             # 脱敏实验汇总 JSON/CSV（支撑一键重绘全部图表）
-├── assets/                              # 4 张 300 DPI 科研级对比图
-├── scripts/generate_showcase_figures.py # 从 results/ 确定性重绘全部图
+├── configs/table_s6_loso.json           # IEEE JBHI Table-S6 DBConformer 配置表
+├── results/                             # 脱敏实验汇总 JSON/CSV
+├── assets/                              # 4 张 300 DPI 对比图
+├── scripts/generate_showcase_figures.py # 从 results/ 重绘全部图
 ├── src/fewshot_eeg/
-│   ├── s6_config.py                     # Table-S6 配置注册表、显式 patch 裁剪与注意力头修复适配器
+│   ├── s6_config.py                     # Table-S6 配置注册表、显式 patch 裁剪与注意力头替换
 │   ├── prototypes.py                    # L2 余弦原型、经验贝叶斯收缩原型与精确 LOO OOF
-│   ├── moe_pruning.py                   # 支持集 OOF-CE 赋权、前 1/4 剪枝、逐试次熵加权与保守回退门控
-│   └── metrics.py                       # BA / Macro-F1 / CE / Brier、被试级配对 Bootstrap CI 与尾部审计
-├── tests/
-│   ├── test_prototypes_and_moe.py       # 收缩边界、LOO 自排除、剪枝取整与数学恒等式单测
-│   ├── test_leakage_and_tampering.py    # 查询集篡改不变性（比特级）与专家排列等变性防泄漏单测
-│   ├── test_s6_config_and_metrics.py    # Table-S6 配置、适配器裁剪与指标/Bootstrap 单测
-│   └── test_redaction_and_hygiene.py    # 自动化脱敏/凭证/路径/大文件扫描卫生门禁
-└── docs/                                # 深度报告、证伪台账与简历材料
+│   ├── moe_pruning.py                   # OOF CE 赋权、前 1/4 剪枝、逐试次熵加权与回退门控
+│   └── metrics.py                       # BA / Macro-F1 / CE / Brier、Bootstrap CI 与尾部审计
+└── tests/
+    ├── test_prototypes_and_moe.py       # 收缩边界、LOO 自排除与剪枝单测
+    ├── test_leakage_and_tampering.py    # 查询集篡改不变性与专家排列等变性单测
+    ├── test_s6_config_and_metrics.py    # Table-S6 配置、适配器裁剪与指标单测
+    └── test_redaction_and_hygiene.py    # 脱敏正则、路径与大文件检查
 ```
 
-Run tests, lint, and figure regeneration (no private datasets required):
+运行测试、代码检查和重新绘图（不依赖任何私有数据）：
 
 ```bash
 pip install -e ".[dev]"
@@ -104,10 +232,4 @@ ruff check .
 python scripts/generate_showcase_figures.py
 ```
 
----
-
-## 协议、伦理与脱敏声明 | Hygiene & License
-
-- **No private data / weights**: This repository contains **zero** raw EEG recordings, subject identifiers, model checkpoints, host addresses, credentials, or local paths. Public benchmark names (`BNCI2014001`, `CHSZ`, `NICU`) refer to their published datasets; self-collected results are summarized solely as aggregate statistics.
-- **Automated CI-style gate**: `tests/test_redaction_and_hygiene.py` enforces regex-based redaction and binary/size hygiene before every commit.
-- **License**: Released under the [MIT License](LICENSE).
+本仓库不包含任何原始 EEG 数据、受试者身份信息、模型权重、主机地址、凭据或本机路径，以 [MIT License](LICENSE) 开源。
